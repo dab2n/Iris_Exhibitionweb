@@ -90,7 +90,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130223134';
+var V = 'v261130223611';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -408,7 +408,7 @@ var idleT = null;
 // 온톨로지 시각화 앱(같은 dab2n.github.io 라 안쪽 터치도 무조작 타이머에 반영)
 var ONTO_SLIDE = '03-01', ONTO_URL = 'https://dab2n.github.io/iris-ontology/', onto = document.getElementById('onto'), ontoF = null;
 function openOnto() {
-  if (!ontoF) { ontoF = document.createElement('iframe'); ontoF.src = ONTO_URL + '?' + V;  /* 배포마다 새로 받게(예전 앱이 캐시로 뜨던 문제) */ ontoF.allow = 'fullscreen';
+  if (!ontoF) { ontoF = document.createElement('iframe'); ontoF.src = ONTO_URL + '?bg=light&' + V;  /* 밝은 바탕(앱 기본은 파랑) */  /* 배포마다 새로 받게(예전 앱이 캐시로 뜨던 문제) */ ontoF.allow = 'fullscreen';
     ontoF.addEventListener('load', function () { try { ['pointerdown', 'keydown', 'wheel'].forEach(function (ev) { ontoF.contentWindow.addEventListener(ev, poke, { passive: true }); }); } catch (e) {} });
     onto.insertBefore(ontoF, onto.firstChild); }
   timers.forEach(clearTimeout); timers = []; slides[cur].videos.concat(slides[cur].cam || []).forEach(function (v) { v.pause(); });
