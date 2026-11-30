@@ -7,7 +7,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const OUT = path.join(ROOT, 'rec'); fs.mkdirSync(OUT, { recursive: true });
 const CHROME = os.homedir() + '/Library/Caches/ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
-const URL0 = 'http://127.0.0.1:8787/notes/', MEET = URL0 + '#/m/2026-06-15';
+const URL0 = 'http://127.0.0.1:8787/notes/', MEET = URL0 + '#/m/' + encodeURIComponent('새로운 노트 (3)');  // 2주차 중간 회의
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 느리게 찍기: 페이지 시간(타이머·rAF·CSS 애니메이션·미디어)을 SLOW 배로 늦춰 찍고, 영상으로 만들 때 다시 빠르게 → 실시간 캡처가 느려도 50fps
 const SLOW = +(process.env.SLOW || 0.25);
@@ -20,7 +20,7 @@ const TIME = `(() => { const R = ${SLOW}; const pn = performance.now.bind(perfor
   Object.defineProperty(HTMLMediaElement.prototype, 'playbackRate', { get() { return this.__pr || 1; }, set(v) { this.__pr = v; d.set.call(this, v * R); } });
   const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { d.set.call(this, (this.__pr || 1) * R); return pl.call(this); }; })();`;
 
-const CURSOR = `(() => { if (location.port === '8787') { const seed = { 'mn.tip.zoom': '1', 'mn.tip.follow': '1', 'mn.project': '"newton"', 'mn.mode.newton': '"my"' };
+const CURSOR = `(() => { if (location.port === '8787') { const seed = { 'mn.tip.zoom': '1', 'mn.tip.follow': '1', 'mn.project': '"newton"', 'mn.mode.newton': '"my"', 'mn.srcw': '${process.env.SRCW || 380}' };
   for (const k in seed) if (localStorage.getItem(k) === null) localStorage.setItem(k, seed[k]); }  // 처음 보는 사람용 안내 팝업 끔
   const c = document.createElement('div'); c.id = '__cur';
   c.innerHTML = '<svg width="22" height="30" viewBox="0 0 22 30"><path d="M2 2 L2 24 L7.5 18.8 L11.4 27.6 L15 26 L11.2 17.4 L18.6 17.4 Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -94,29 +94,63 @@ async function main(scenes) {
     const shot = async name => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     const hideCursor = v => ev(`[document, ...[...document.querySelectorAll('iframe')].map(f => { try { return f.contentDocument; } catch (e) {} })].forEach(d => { const c = d && d.getElementById('__cur'); if (c) c.style.opacity = '${v ? 0 : 1}'; })`);  // 플로우 맵은 iframe 안 → 거기 커서도
 
+    // iframe(플로우 맵) 안 요소의 화면 사각형 [left, top, w, h]
+    const frameRect = (sel, i = 0) => ev(`(() => { const f = document.querySelector('.map iframe') || document.querySelector('iframe'); const fb = f.getBoundingClientRect();
+      const e = f.contentDocument.querySelectorAll(${JSON.stringify(sel)})[${i}]; if (!e) return null; const b = e.getBoundingClientRect(); return [fb.left + b.left, fb.top + b.top, b.width, b.height]; })()`);
+    const at = async sel => { const p = await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`); if (!p) throw new Error('없음: ' + sel); return p; };
+    // 요약 칸을 i 번째 논의 쟁점 묶음(section.gp, -1 = '논의 쟁점' 제목)까지 ease-in-out 으로
+    const toGroup = (i, ms) => ev(`new Promise(done => { const t = ${i} < 0 ? [...document.querySelectorAll('h5')].find(h => h.textContent.includes('논의 쟁점')) : document.querySelectorAll('.groups section.gp')[${i}];
+      let e = t.parentElement; while (e && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; e = e || document.scrollingElement;
+      const y0 = e.scrollTop, y1 = Math.min(e.scrollHeight - e.clientHeight, y0 + t.getBoundingClientRect().top - e.getBoundingClientRect().top - 24), t0 = performance.now(), E = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      (function f(now) { const k = Math.min(1, (now - t0) / ${ms}); e.scrollTop = y0 + (y1 - y0) * E(k); k < 1 ? requestAnimationFrame(f) : done(1); })(t0); })`);
+    const VW = 1512, VH = 945;  // 사용자 맥북 전체 화면 비율(1.6 = 목업 960x600) · 원문 칸 380px(SRCW)
+    // iframe 안에서 글자로 찾은 가장 작은 요소의 사각형
+    const frameText = (text, sel = '*') => ev(`(() => { const f = document.querySelector('.map iframe') || document.querySelector('iframe'); const fb = f.getBoundingClientRect();
+      const r = [...f.contentDocument.querySelectorAll(${JSON.stringify(sel)})].filter(e => e.textContent.includes(${JSON.stringify(text)})).map(e => e.getBoundingClientRect()).filter(b => b.width * b.height > 0).sort((a, b) => a.width * a.height - b.width * b.height)[0];
+      return r ? [fb.left + r.left, fb.top + r.top, r.width, r.height] : null; })()`);
+    async function drag(x0, y0, x1, y1, ms) { await move(x0, y0, 500); await wait(120); await mouse('mousePressed', x0, y0); const n = Math.round(ms / 16);
+      for (let i = 1; i <= n; i++) { const t = ease(i / n); mx = x0 + (x1 - x0) * t; my = y0 + (y1 - y0) * t; await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mx, y: my, button: 'left', buttons: 1 }); await wait(ms / n); }
+      await wait(80); await mouse('mouseReleased', x1, y1); }
+    // 트랙패드 두 손가락 가로 밀기(맵은 wheel deltaX 로 이동)
+    async function hpan(x, y, total, ms) { await move(x, y, 500); const n = Math.round(ms / 16); let done = 0;
+      for (let i = 1; i <= n; i++) { const d = total * ease(i / n) - done; done += d; await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: d, deltaY: 0 }); await wait(ms / n); } }
+    // 맵을 왼쪽으로 끌어 안건 5 를 가운데로 → 누름
+    const agenda5 = async ms => { let r = await frameText('부스트 단체', '.fbig'); if (!r) throw new Error('안건 5 없음');
+      const dx = Math.max(0, r[0] - 950); if (dx > 20) { await hpan(1100, 700, dx, Math.max(700, ms)); await wait(500); r = await frameText('부스트 단체', '.fbig'); }
+      await click(r[0] + r[2] / 2, r[1] + r[3] / 2, ms); };  // 안건 5 '부스트 단체 장면' — 의견이 갈린 안건
     const S = {
-      // 홈 → 최근 회의 '1주차 회의' 열기
+      // 홈 → 왼쪽 LNB '회의록' → '2주차 중간 회의'
       '05-02': async () => { mx = 900; my = 520; await open(URL0, 1512, 979);
-        await record('05-02', async () => { await wait(900); await clickText('1주차 회의', 'a[href="#/m/2026-06-15"]', 1100); await wait(3200); }); },
-      // 요약을 내려 읽다가 플로우 맵으로
-      '05-03': async () => { mx = 1000; my = 520; await open(MEET, 1680, 1050);
-        await record('05-03', async () => { await wait(700); await wheel(1000, 480, 900, 2600); await wait(900);
-          await clickText('플로우 맵', 'button,a,[role=tab],div,span', 900); await wait(3000); }); },
-      // 안건 확대 → 의견 카드 누르면 원문이 그 자리로 가서 재생
-      '05-06': async () => { mx = 1000; my = 560; await open(MEET + '/map', 1680, 1050);
-        await record('05-06', async () => { await wait(700); await clickText('사용자 여정별 필요 기능', '*', 900); await wait(1600);
-          await clickText('워밍업', '*', 800); await wait(4500); }); },
-      // 정지 화면: 요약 안건별(05-04), 안건 확대(05-05)
-      '05-04': async () => { await open(MEET, 1680, 1050); await hideCursor(true);
-        await ev(`(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /논의 쟁점|안건별/.test(e.textContent)); if (h) h.scrollIntoView({ block: 'start' }); return !!h; })()`);
-        await wait(800); await shot('05-04'); },
-      '05-05': async () => { mx = 1300; my = 600; await open(MEET + '/map', 1680, 1050); await hideCursor(true);
-        await clickText('사용자 여정별 필요 기능', '*', 10); await wait(2000); await mouse('mouseMoved', 1300, 600); await hideCursor(true); await shot('05-05'); },
+        await record('05-02', async () => { await wait(900); const l = await at('a[href="#/p/newton/list"]'); await click(l[0], l[1], 1000); await wait(1500);
+          await clickText('2주차 중간 회의', 'a,button,li,div', 1000); await wait(3000); }); },
+      // 요약을 조금 내려 읽다가 플로우 맵으로
+      '05-03': async () => { mx = 1000; my = 520; await open(MEET, VW, VH);
+        await record('05-03', async () => { await wait(700); await wheel(1000, 480, 700, 2400); await wait(900);
+          await clickText('플로우 맵', 'button,a,[role=tab]', 900); await wait(3000); }); },
+      // Low: 요약 → 논의 쟁점 묶음을 하나씩 부드럽게 멈춰 가며
+      '05-04': async () => { mx = 1250; my = 600; await open(MEET, VW, VH); await hideCursor(true);
+        await record('05-04', async () => { await wait(1200); await toGroup(-1, 1500); await wait(1300);
+          for (let i = 1; i < 5; i++) { await toGroup(i, 1300); await wait(1300); } await wait(500); }); },
+      // Mid: 플로우 맵 → 안건 5 확대해 세부 카드
+      '05-05': async () => { mx = 1100; my = 520; await open(MEET + '/map', VW, VH);
+        await record('05-05', async () => { await wait(1000); await agenda5(1100); await wait(2600); await move(1180, 560, 1400); await wait(1400); }); },
+      // High: (안건 5 확대된 데서) Yebin 의견 카드 → 원문이 그 자리로 가서 재생
+      '05-06': async () => { mx = 1100; my = 560; await open(MEET + '/map', VW, VH); await hideCursor(true); await agenda5(10); await wait(2500); await hideCursor(false);
+        await record('05-06', async () => { await wait(700); const y = await frameText('순간에만 아이템처럼'); if (!y) throw new Error('Yebin 카드 없음'); await click(y[0] + Math.min(y[2] / 2, 80), y[1] + y[3] / 2, 1000); await wait(5000); }); },
+      // FigJam 앞부분: 안건 카드 ⋮ → 공유하기 → FigJam → 보드 고르기 → '보내고 Figma 열기' (뒤는 기존 FigJam GIF)
+      '05-08a': async () => { mx = 1000; my = 600; await open(MEET + '/map', 1512, 947);
+        await record('05-08a', async () => { await wait(800); const r = await frameRect('.fbig .more', 0); await click(r[0] + r[2] / 2, r[1] + r[3] / 2, 1000); await wait(900);
+          await clickText('공유하기', '.cmenu button', 600); await wait(1100);
+          const fj = await at('.shch [data-s=figjam]'); await click(fj[0], fj[1], 800); await wait(1400);
+          const o = await at('#shbox label.opt'); await click(o[0] - 120, o[1], 800); await wait(900);
+          const g = await at('#shgo'); await move(g[0], g[1], 800); await wait(400); await mouse('mousePressed', g[0], g[1]); await wait(150); }); },
     };
     // 시나리오 Mobile 06(05-16) 에이전틱 넛지: 발표 웹(~/IRIS-presentation) 36→37→38장(버뮤다)을 그대로 찍음
     const key = k => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k, windowsVirtualKeyCode: 39 }).then(() => cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: 39 }));
     S['05-16'] = async () => { await open('file://' + os.homedir() + '/IRIS-presentation/index.html#36', 1920, 1080); await hideCursor(true);
       await record('05-16', async () => { await wait(2600); await key('ArrowRight'); await wait(2800); await key('ArrowRight'); await wait(3800); }); };
+    S.p2 = async () => { await open(MEET, 1512, 949); await hideCursor(true); await shot('p2-sum'); await open(MEET + '/map', 1512, 949); await hideCursor(true); await shot('p2-map'); };
+
     S.probe = async () => { for (const [w, h] of [[1920, 1200], [1680, 1050]]) { for (const u of [URL0, MEET, MEET + '/map']) {
       await open(u, w, h); await hideCursor(true); await shot(`probe-${w}-${u.split('/').pop() || 'home'}`); } } };
     S.gprobe = async () => { await open(URL0, 1512, 812); await ev(`document.querySelectorAll('a[href*="mail.google.com"]').forEach(a => a.removeAttribute('target'))`);

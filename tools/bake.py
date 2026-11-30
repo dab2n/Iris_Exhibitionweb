@@ -2,7 +2,7 @@
 영상이 아직 준비되지 않은 순간에도 PNG 가 영상 첫 장면과 똑같아서 바뀌는 티(깜빡임)가 나지 않게.
 tools/overlays.py 다음, tools/camera.sh 전에 실행. (좌우가 흐려지는 feather 영상은 제외)"""
 import json, os, subprocess, tempfile
-from PIL import Image
+from PIL import Image, ImageDraw
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 O = json.loads(open(f'{root}/media/overlays.js').read()[len('var OVERLAYS = '):].rstrip(';\n'))
@@ -18,5 +18,8 @@ for o in O:
     if fr.size != (w, h): fr = fr.resize((w, h))
     # 합성 영상 전체가 아니라 GIF 가 움직이는 영역만 붙임 — 영상에 담긴 옛 배치(글자 위치 등)가 PNG 로 번지지 않게
     gx, gy, gw, gh = [x, y, w, h] if (w, h) == (1920, 1080) else o.get('gbox', [x, y, w, h])  # 화면 전체 영상이면 통째로(PNG = 영상 첫 장면)
-    im.paste(fr.crop((gx - x, gy - y, gx - x + gw, gy - y + gh)), (gx, gy)); im.save(p)
+    m = None
+    if o.get('rad'):  # 위 모서리만 둥글게(노트북 베젤) — 영상도 CSS 로 같은 r
+        r, k = o['rad'], 4; m = Image.new('L', (gw * k, gh * k), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, gw * k - 1, gh * k + r * 2 * k), r * k, fill=255); m = m.resize((gw, gh), Image.LANCZOS)
+    im.paste(fr.crop((gx - x, gy - y, gx - x + gw, gy - y + gh)), (gx, gy), m); im.save(p)
     print(k, o['src'], (gx, gy, gw, gh))

@@ -5,6 +5,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/02-01.mp4",
   "gbox": [
    0,
@@ -25,6 +26,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/02-01b.mp4",
   "gbox": [
    0,
@@ -45,6 +47,7 @@ var OVERLAYS = [
   "loop": false,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/02-04b.mp4",
   "gbox": [
    200,
@@ -65,6 +68,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": true,
   "fade": "",
+  "rad": 0,
   "src": "media/04-01.mp4",
   "gbox": [
    180,
@@ -85,6 +89,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/04-02.mp4",
   "gbox": [
    173,
@@ -105,6 +110,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 9,
   "src": "media/05-02.mp4",
   "gbox": [
    944,
@@ -125,6 +131,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/04-04.mp4",
   "gbox": [
    0,
@@ -145,6 +152,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/05-03.mp4",
   "gbox": [
    240,
@@ -160,11 +168,54 @@ var OVERLAYS = [
   ]
  },
  {
+  "slide": "05-04",
+  "after": false,
+  "loop": true,
+  "feather": false,
+  "fade": "",
+  "rad": 0,
+  "src": "media/05-04.mp4",
+  "gbox": [
+   480,
+   400,
+   960,
+   600
+  ],
+  "box": [
+   0.25,
+   0.37037037037037035,
+   0.5,
+   0.5555555555555556
+  ]
+ },
+ {
+  "slide": "05-05",
+  "after": false,
+  "loop": true,
+  "feather": false,
+  "fade": "",
+  "rad": 0,
+  "src": "media/05-05.mp4",
+  "gbox": [
+   480,
+   400,
+   960,
+   600
+  ],
+  "box": [
+   0.25,
+   0.37037037037037035,
+   0.5,
+   0.5555555555555556
+  ]
+ },
+ {
   "slide": "05-06",
   "after": false,
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/05-06.mp4",
   "gbox": [
    480,
@@ -185,6 +236,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/05-08.mp4",
   "gbox": [
    480,
@@ -205,6 +257,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/05-09.mp4",
   "gbox": [
    184,
@@ -225,6 +278,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/05-12.mp4",
   "gbox": [
    916,
@@ -245,6 +299,7 @@ var OVERLAYS = [
   "loop": true,
   "feather": false,
   "fade": "",
+  "rad": 0,
   "src": "media/05-13.mp4",
   "gbox": [
    140,
