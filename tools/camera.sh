@@ -3,7 +3,7 @@
 # (긴 이미지 안에서 영상 두 개를 같이 움직이면 기기에 따라 깜빡이고 어긋나서). tools/overlays.py 다음에 실행.
 # 값은 index.html SCROLL 과 같아야 함: 대기 4초, 이동 1.5초(3차 ease-in-out), end(px)
 cd "$(dirname "$0")/.."
-ENC="-fps_mode cfr -r 50 -c:v libx264 -crf 16 -preset slow -threads 3 -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 -color_range tv -movflags +faststart -an"
+ENC="-fps_mode cfr -r 50 -c:v libx264 -crf 16 -preset slow -threads 3 -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 -color_range tv -bsf:v h264_metadata=colour_primaries=1:transfer_characteristics=13:matrix_coefficients=1 -movflags +faststart -an"
 CS="scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
 # 메뉴 줄(장 맨 위 색 + 메뉴 글자, 아래 24px 흐려짐)을 영상에 같이 그림 — 웹 메뉴 배경과 영상 색이 기기마다 달라 보이는 것 방지
 T=$(mktemp -d)

@@ -111,7 +111,7 @@ if __name__ == '__main__':
         if not sl.startswith(os.environ.get('ONLY', '')): pass  # ONLY=05- 처럼 일부만 다시 인코딩
         else: subprocess.run(['ffmpeg','-y','-loglevel','error'] + ins + ['-filter_complex', fc, '-fps_mode','cfr','-r','50','-c:v','libx264','-crf','16','-preset','slow','-threads','3',
                         '-colorspace','bt709','-color_primaries','bt709','-color_trc','iec61966-2-1','-color_range','tv',
-                        '-movflags','+faststart','-an'] + (['-t', str(NOLOOP[sl])] if sl in NOLOOP else []) + [f'{root}/{name}'], check=True)
+                        '-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=13:matrix_coefficients=1','-movflags','+faststart','-an']  # (11-30) -color_trc 만으론 표기가 안 남아 비트스트림에 직접 sRGB 표기 + (['-t', str(NOLOOP[sl])] if sl in NOLOOP else []) + [f'{root}/{name}'], check=True)
         out.append(dict(slide=sl[:5], after=sl.endswith('b'), loop=sl not in NOLOOP, feather=sl in FEATHER, fade=FADE.get(sl, ''), src=name, gbox=gbox, box=[bx/1920, by/ch, bw/1920, bh/ch]))
     if not check:
         open(f'{root}/media/overlays.js','w').write('var OVERLAYS = ' + json.dumps(out, indent=1) + ';\n')
