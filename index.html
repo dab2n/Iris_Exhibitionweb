@@ -31,8 +31,8 @@
     mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent),linear-gradient(transparent,#000 40px,#000 calc(100% - 40px),transparent)}
   .win > div{position:absolute}
   .arrow{position:absolute;top:50%;width:3.4%;aspect-ratio:1;margin-top:-1.7%;border-radius:50%;z-index:5;
-    background:rgba(236,238,241,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;
-    box-shadow:0 0 0 1px rgba(0,0,0,.14),0 2px 12px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.1);transition:opacity .4s ease,background .4s ease,box-shadow .4s ease}
+    background:rgba(206,212,219,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;
+    box-shadow:0 0 0 1.5px rgba(0,0,0,.22),0 2px 12px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.12);transition:opacity .4s ease,background .4s ease,box-shadow .4s ease}
   body.portrait .arrow{width:6%;margin-top:-3%}
   .arrow::after{content:"";position:absolute;inset:0;margin:auto;width:28%;height:28%;
     border:solid #000;border-width:0 3px 3px 0;transition:border-color .4s ease}  /* (11-30) 흰 화면에서도 잘 보이게 진하고 굵게 */
@@ -88,7 +88,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130174323';
+var V = 'v261130213521';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
