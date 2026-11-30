@@ -40,6 +40,12 @@
   .arrow.dark{background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.32),0 2px 14px rgba(0,0,0,.35)}
   .arrow.dark::after{border-color:#fff}
   #prev{display:none}
+  /* 상단바 고정: 장이 위아래로 움직여도 메뉴는 이 층에 그대로(지금 장의 메뉴로 바로 바뀜) */
+  #navbar{position:absolute;inset:0;z-index:4;pointer-events:none}
+  .slide{clip-path:inset(var(--navp) 0 0 0);-webkit-clip-path:inset(var(--navp) 0 0 0)}  /* 각 장의 메뉴 줄은 가림(고정 상단바가 대신) */
+  #navbar .crop{position:absolute;left:0;top:0;width:100%;height:11.111%;background-repeat:no-repeat;background-position:0 0;background-size:100% 900%}
+  #navbar img{position:absolute;left:0;top:0;width:100%;height:11.111%}
+  #navbar img.solid{height:13.333%;object-fit:contain;object-position:top}
   /* 다음 장 표시: 아래 가운데 작은 원 + 아래 화살표(누르면 다음 장). 좌우 화살표는 없앰 */
   #next{left:50%;top:auto;bottom:2.2%;width:2.4%;margin:0 0 0 -1.2%}
   body.portrait #next{width:4.4%;margin-left:-2.2%;bottom:1.6%}
@@ -85,14 +91,14 @@
 </head>
 <body>
 <div id="stage">
-  <div class="arrow" id="prev"></div><div class="arrow" id="next"></div>
+  <div id="navbar"></div><div class="arrow" id="prev"></div><div class="arrow" id="next"></div>
   <button class="pill" id="ontoGo">온톨로지 보러가기 <span aria-hidden="true">→</span></button>
 </div>
 <div id="onto"><button class="pill" id="ontoBack"><span aria-hidden="true">←</span> 전시 화면으로 돌아가기</button></div>
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130143804';
+var V = 'v261130144500';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -182,7 +188,8 @@ function sampleBg(img, el) {  // 화면 밖(비율이 맞지 않을 때 남는 �
         for (var r = 0; r < n * 2; r++) el.lum.push(0.2126 * q2[r * 4] + 0.7152 * q2[r * 4 + 1] + 0.0722 * q2[r * 4 + 2] < 140);
       }
       if (el.classList.contains('on')) arrowTheme(el);
-      if (el.scroll && el.navEl && !PORT) el.navEl.style.background = 'linear-gradient(' + el.bg + ' 83.3%, transparent)'; } catch (e) {}
+      if (el.scroll && el.navEl && !PORT) el.navEl.style.background = 'linear-gradient(' + el.bg + ' 83.3%, transparent)';
+      if (el.classList.contains('on') && typeof setNav === 'function') setNav(el); } catch (e) {}
   });
 }
 TABS.forEach(function (t, ti) {
@@ -354,11 +361,21 @@ function watchPlay(el) {
     });
   }, ms)); });
 }
+var navbar = document.getElementById('navbar'), NAVP = PORT ? NAV_H * PK / PH * 100 : NAV_H / H * 100;
+stage.style.setProperty('--navp', NAVP + '%');
+function setNav(el) {  // 고정 상단바에 이 장의 메뉴를 올림
+  navbar.innerHTML = ''; var n;
+  if (PORT) { n = el.querySelector('.navwin'); if (n) navbar.appendChild(n.cloneNode(true)); return; }
+  if (el.navEl) { n = el.navEl.cloneNode(); n.style.visibility = ''; n.style.background = el.navEl.style.background || el.bg || ''; }
+  else { n = document.createElement('div'); n.className = 'crop'; n.style.backgroundImage = 'url(slides/' + el.key + '.png?' + V + ')'; }
+  navbar.appendChild(n);
+}
 var MOVE_MS = 800, MOVE_EASE = 'cubic-bezier(.65,0,.35,1)';
 function place(s, y, ms) { s.style.transition = ms ? 'transform ' + ms + 'ms ' + MOVE_EASE : 'none'; s.style.transform = y ? 'translate3d(0,' + y + '%,0)' : ''; }
 function slideIn(old, el, dir) {  // 새 장은 아래(뒤로 가면 위)에서 들어오고 이전 장은 반대쪽으로 밀려남 — 한 페이지를 스크롤하는 것처럼
-  place(el, dir * 100, 0); place(old, 0, 0); void el.offsetWidth;
-  place(el, 0, MOVE_MS); place(old, -dir * 100, MOVE_MS);
+  var d = 100 - NAVP;  // 메뉴 아래 내용 높이만큼 — 이전 장 내용 끝에 새 장 내용이 바로 이어 붙어 움직임
+  place(el, dir * d, 0); place(old, 0, 0); void el.offsetWidth;
+  place(el, 0, MOVE_MS); place(old, -dir * d, MOVE_MS);
 }
 function goNow(n) {
   timers.forEach(clearTimeout); timers = [];
@@ -375,7 +392,7 @@ function goNow(n) {
       if (old.cam) { old.cam.pause(); old.cam.style.visibility = ''; old.manual = false; if (old.navEl) old.navEl.style.visibility = 'hidden'; }
     }, MOVE_MS + 50);
   }
-  cur = n; var el = slides[cur]; el.classList.add('on'); if (old !== el) slideIn(old, el, dir); if (el.bg) document.body.style.background = el.bg; if (GROW[el.key] && !PORT) { el.classList.remove('grow'); void el.offsetWidth; el.classList.add('grow'); }
+  cur = n; var el = slides[cur]; el.classList.add('on'); setNav(el); if (old !== el) slideIn(old, el, dir); if (el.bg) document.body.style.background = el.bg; if (GROW[el.key] && !PORT) { el.classList.remove('grow'); void el.offsetWidth; el.classList.add('grow'); }
   prevBtn.classList.toggle('end', n === 0); nextBtn.classList.toggle('hint', n === 0); nextBtn.classList.toggle('end', n === slides.length - 1);
   // 위로 되돌아 들어온 긴 장은 맨 아래부터(스크롤 페이지를 거슬러 올라온 것처럼) — 카메라 영상·자동 스크롤 없이 긴 이미지로
   var upEntry = dir < 0 && old !== el && el.scroll && !el.scroll.nolock && !PORT;
@@ -476,6 +493,7 @@ document.addEventListener('wheel', function (e) {
   wheelStep(dy);
 }, { passive: true });
 document.addEventListener('pointerup', function (e) {
+  if (e.button === 2) { sx = null; dragging = false; return; }
   if (sx === null) return;
   var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
   if (dragging) {  // 긴 장: 끝에 닿은 상태에서 시작한 드래그면 앞뒤 장으로
@@ -508,6 +526,8 @@ document.addEventListener('mousemove', function (e) {  // 누를 수 있는 자�
   }
   stage.classList.toggle('hand', !!hand);
 }, { passive: true });
+// 오른쪽 클릭: 긴 장 안쪽 스크롤과 상관없이 바로 다음 장
+document.addEventListener('contextmenu', function () { if (!onto.classList.contains('on') && cur < slides.length - 1) go(cur + 1); });
 ['contextmenu', 'dragstart', 'selectstart', 'gesturestart'].forEach(function (ev) {
   document.addEventListener(ev, function (e) { e.preventDefault(); });
 });
