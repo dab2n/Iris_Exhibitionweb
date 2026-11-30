@@ -8,13 +8,13 @@
   html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
   body{transition:background-color .35s}
-  /* (11-30) 마우스로 보는 전시: 커서는 늘 보이게, 누를 수 있는 곳(메뉴·로고·아래 표시)에선 손가락 */
+  /* (11-30) 마우스로 보는 전시: 커서는 늘 보이게, 누를 수 있는 곳(메뉴·로고·좌우 버튼)에선 손가락 */
   #stage.hand{cursor:pointer}
-  #stage{position:absolute;inset:0;margin:auto;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden}
+  #stage{position:absolute;inset:0;margin:auto;width:min(100vw,177.78vh);height:min(56.25vw,100vh)}
   body.portrait #stage{width:min(100vw,56.25vh);height:min(177.78vw,100vh)}
-  /* 장 전환(11-30 스크롤 랜딩): 다음 장이 아래에서 올라오고 이전 장은 위로 밀려남(뒤로 갈 땐 반대). 위치는 goNow 의 slideIn 이 정함 */
+  /* 장 전환: 새 장이 위에서 서서히 나타나고 이전 장은 그 아래 그대로 있다가 사라짐(둘 다 반투명해지며 바탕이 비치던 깜빡임 방지) */
   .slide{position:absolute;inset:0;overflow:hidden;opacity:0;visibility:hidden;z-index:0;pointer-events:none}
-  .slide.on{opacity:1;visibility:visible;z-index:2}
+  .slide.on{opacity:1;visibility:visible;z-index:2;transition:opacity .35s ease}
   .slide.prev{opacity:1;visibility:visible;z-index:1}
   .slide img,.slide video{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-user-drag:none;object-fit:fill}
   .canvas{position:absolute;left:0;top:0;width:100%;will-change:transform;backface-visibility:hidden}
@@ -39,18 +39,8 @@
   /* 어두운 장: 반투명 흰 원 + 흰 화살표 (밝은 장은 위의 흰 원 + 검은 화살표) */
   .arrow.dark{background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.32),0 2px 14px rgba(0,0,0,.35)}
   .arrow.dark::after{border-color:#fff}
-  #prev{display:none}
-  /* 상단바 고정: 장이 위아래로 움직여도 메뉴는 이 층에 그대로(지금 장의 메뉴로 바로 바뀜) */
-  #navbar{position:absolute;inset:0;z-index:4;pointer-events:none}
-  .slide{clip-path:inset(var(--navp) 0 0 0);-webkit-clip-path:inset(var(--navp) 0 0 0)}  /* 각 장의 메뉴 줄은 가림(고정 상단바가 대신) */
-  #navbar .crop{position:absolute;left:0;top:0;width:100%;height:11.111%;background-repeat:no-repeat;background-position:0 0;background-size:100% 900%}
-  #navbar img{position:absolute;left:0;top:0;width:100%;height:11.111%}
-  #navbar img.solid{height:13.333%;object-fit:contain;object-position:top}
-  /* 다음 장 표시: 아래 가운데 작은 원 + 아래 화살표(누르면 다음 장). 좌우 화살표는 없앰 */
-  #next{left:50%;top:auto;bottom:2.2%;width:2.4%;margin:0 0 0 -1.2%}
-  body.portrait #next{width:4.4%;margin-left:-2.2%;bottom:1.6%}
-  #next::after{transform:translateY(-15%) rotate(45deg)}
-  body.onto-slide #next{opacity:0}
+  #prev{left:3.6%} #prev::after{transform:translateX(15%) rotate(135deg)}
+  #next{right:3.6%} #next::after{transform:translateX(-15%) rotate(-45deg)}
   /* 스크롤 장: 맨 아래까지 내려가기 전엔 다음 버튼을 흐리게(막힘), 내려가면 다시 켜지며 한 번 살짝 커짐 */
   #next.off{opacity:.3} .arrow.end{opacity:0}
   #next.ready{animation:ready .9s ease 2}
@@ -61,7 +51,7 @@
   #next.hint::before{animation:hintRing 2.2s cubic-bezier(.25,.6,.3,1) infinite}
   #next.hint::after{animation:hintArrow 2.2s ease-in-out infinite}
   @keyframes hintRing{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.75);opacity:0}}
-  @keyframes hintArrow{0%,55%,100%{transform:translateY(-15%) rotate(45deg)}25%{transform:translateY(15%) rotate(45deg)}}
+  @keyframes hintArrow{0%,55%,100%{transform:translateX(-15%) rotate(-45deg)}25%{transform:translateX(15%) rotate(-45deg)}}
   #fsbtn{position:fixed;right:12px;bottom:12px;padding:8px 12px;border:0;border-radius:8px;z-index:9;
     background:rgba(255,255,255,.15);color:#fff;font:14px system-ui,sans-serif;cursor:pointer}
   body.fs #fsbtn{display:none}
@@ -91,14 +81,14 @@
 </head>
 <body>
 <div id="stage">
-  <div id="navbar"></div><div class="arrow" id="prev"></div><div class="arrow" id="next"></div>
+  <div class="arrow" id="prev"></div><div class="arrow" id="next"></div>
   <button class="pill" id="ontoGo">온톨로지 보러가기 <span aria-hidden="true">→</span></button>
 </div>
 <div id="onto"><button class="pill" id="ontoBack"><span aria-hidden="true">←</span> 전시 화면으로 돌아가기</button></div>
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130144731';
+var V = 'v261130145154';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -179,17 +169,16 @@ function sampleBg(img, el) {  // 화면 밖(비율이 맞지 않을 때 남는 �
       el.bg = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; if (el.classList.contains('on')) document.body.style.background = el.bg;
       // 버튼이 놓이는 자리(왼쪽·오른쪽 가운데)의 밝기 → 어두우면 흰 버튼
       var iw = img.naturalWidth, ih = Math.min(img.naturalHeight, iw * 9 / 16);
-      el.dark = [[0.036, 0.47], [0.488, 0.94]].map(function (f) { var L = 0; c.clearRect(0, 0, 40, 40); c.drawImage(img, iw * f[0], ih * f[1], iw * 0.024, ih * 0.05, 0, 0, 20, 20);
+      el.dark = [0.036, 0.93].map(function (fx) { var L = 0; c.clearRect(0, 0, 40, 40); c.drawImage(img, iw * fx, ih * 0.47, iw * 0.034, ih * 0.06, 0, 0, 20, 20);
         var q = c.getImageData(0, 0, 20, 20).data; for (var i = 0; i < q.length; i += 4) L += 0.2126 * q[i] + 0.7152 * q[i + 1] + 0.0722 * q[i + 2]; return L / 400 < 140; });
       if (el.scroll && !PORT) {  // 스크롤 장: 긴 이미지 세로 10px 마다 버튼 자리 밝기 표 → 내려가는 동안 버튼 색이 따라 바뀜
         var n = Math.ceil(img.naturalHeight / 10), cv = document.createElement('canvas'); cv.width = 2; cv.height = n; var g = cv.getContext('2d');
-        g.drawImage(img, iw * 0.036, 0, iw * 0.034, img.naturalHeight, 0, 0, 1, n); g.drawImage(img, iw * 0.488, 0, iw * 0.024, img.naturalHeight, 1, 0, 1, n);
+        g.drawImage(img, iw * 0.036, 0, iw * 0.034, img.naturalHeight, 0, 0, 1, n); g.drawImage(img, iw * 0.93, 0, iw * 0.034, img.naturalHeight, 1, 0, 1, n);
         var q2 = g.getImageData(0, 0, 2, n).data; el.lum = [];
         for (var r = 0; r < n * 2; r++) el.lum.push(0.2126 * q2[r * 4] + 0.7152 * q2[r * 4 + 1] + 0.0722 * q2[r * 4 + 2] < 140);
       }
       if (el.classList.contains('on')) arrowTheme(el);
-      if (el.scroll && el.navEl && !PORT) el.navEl.style.background = 'linear-gradient(' + el.bg + ' 83.3%, transparent)';
-      if (el.classList.contains('on') && typeof setNav === 'function') setNav(el); } catch (e) {}
+      if (el.scroll && el.navEl && !PORT) el.navEl.style.background = 'linear-gradient(' + el.bg + ' 83.3%, transparent)'; } catch (e) {}
   });
 }
 TABS.forEach(function (t, ti) {
@@ -242,9 +231,8 @@ var prevBtn = document.getElementById('prev'), lastTheme = '';
   var el = slides[cur];
   if (el && el.lum) {
     var off = el.cam && !el.manual ? camOff(el.scroll, el.cam.currentTime) : -(el.canvas.getBoundingClientRect().top - stage.getBoundingClientRect().top) * W / stage.getBoundingClientRect().width;
-    var rows = el.lum.length / 2 - 1, row = Math.max(0, Math.min(rows, Math.round((off + H * 0.5) / 10))), rb = Math.max(0, Math.min(rows, Math.round((off + H * 0.96) / 10)));
-    var k = el.lum[row * 2] + ',' + el.lum[rb * 2 + 1];
-    if (k !== lastTheme) { lastTheme = k; prevBtn.classList.toggle('dark', el.lum[row * 2]); nextBtn.classList.toggle('dark', el.lum[rb * 2 + 1]); }
+    var row = Math.max(0, Math.min(el.lum.length / 2 - 1, Math.round((off + H * 0.5) / 10))), k = el.lum[row * 2] + ',' + el.lum[row * 2 + 1];
+    if (k !== lastTheme) { lastTheme = k; prevBtn.classList.toggle('dark', el.lum[row * 2]); nextBtn.classList.toggle('dark', el.lum[row * 2 + 1]); }
   } else lastTheme = '';
   requestAnimationFrame(tick);
 })();
@@ -361,53 +349,28 @@ function watchPlay(el) {
     });
   }, ms)); });
 }
-var navbar = document.getElementById('navbar'), NAVP = PORT ? NAV_H * PK / PH * 100 : NAV_H / H * 100;
-stage.style.setProperty('--navp', NAVP + '%');
-function setNav(el) {  // 고정 상단바에 이 장의 메뉴를 올림
-  navbar.innerHTML = ''; var n;
-  if (PORT) { n = el.querySelector('.navwin'); if (n) navbar.appendChild(n.cloneNode(true)); return; }
-  if (el.navEl) { n = el.navEl.cloneNode(); n.style.visibility = ''; n.style.background = el.navEl.style.background || el.bg || ''; }
-  else { n = document.createElement('div'); n.className = 'crop'; n.style.backgroundImage = 'url(slides/' + el.key + '.png?' + V + ')'; }
-  navbar.appendChild(n);
-}
-var MOVE_MS = 800, MOVE_EASE = 'cubic-bezier(.65,0,.35,1)';
-function place(s, y, ms) { s.style.transition = ms ? 'transform ' + ms + 'ms ' + MOVE_EASE : 'none'; s.style.transform = y ? 'translate3d(0,' + y + '%,0)' : ''; }
-function slideIn(old, el, dir) {  // 새 장은 아래(뒤로 가면 위)에서 들어오고 이전 장은 반대쪽으로 밀려남 — 한 페이지를 스크롤하는 것처럼
-  var d = 100 - NAVP;  // 메뉴 아래 내용 높이만큼 — 이전 장 내용 끝에 새 장 내용이 바로 이어 붙어 움직임
-  place(el, dir * d, 0); place(old, 0, 0); void el.offsetWidth;
-  place(el, 0, MOVE_MS); place(old, -dir * d, MOVE_MS);
-}
 function goNow(n) {
   timers.forEach(clearTimeout); timers = [];
-  var old = slides[cur], dir = n > cur ? 1 : -1;
-  slides.forEach(function (s) { if (s !== old) { s.classList.remove('prev'); if (s !== slides[n]) place(s, 0, 0); } });
+  var old = slides[cur];
+  slides.forEach(function (s) { if (s !== old) s.classList.remove('prev'); });
   if (old !== slides[n]) {
     old.classList.remove('on'); old.classList.add('prev');
     setTimeout(function () {
       if (old.classList.contains('on')) return;
-      old.classList.remove('prev'); place(old, 0, 0);
+      old.classList.remove('prev');
       old.videos.forEach(function (v) { v.pause(); v.currentTime = 0; });
       allVideos(old).forEach(detach);  // 사라진 장의 영상은 바로 놓아 줌(동시에 열린 영상 수 최소)
       if (old.scroll && !PORT) { old.maxOff = 0; setOff(old, 0); }
       if (old.cam) { old.cam.pause(); old.cam.style.visibility = ''; old.manual = false; if (old.navEl) old.navEl.style.visibility = 'hidden'; }
-    }, MOVE_MS + 50);
+    }, 400);
   }
-  cur = n; var el = slides[cur]; el.classList.add('on'); setNav(el); if (old !== el) slideIn(old, el, dir); if (el.bg) document.body.style.background = el.bg; if (GROW[el.key] && !PORT) { el.classList.remove('grow'); void el.offsetWidth; el.classList.add('grow'); }
+  cur = n; var el = slides[cur]; el.classList.add('on'); if (el.bg) document.body.style.background = el.bg; if (GROW[el.key] && !PORT) { el.classList.remove('grow'); void el.offsetWidth; el.classList.add('grow'); }
   prevBtn.classList.toggle('end', n === 0); nextBtn.classList.toggle('hint', n === 0); nextBtn.classList.toggle('end', n === slides.length - 1);
-  // 위로 되돌아 들어온 긴 장은 맨 아래부터(스크롤 페이지를 거슬러 올라온 것처럼) — 카메라 영상·자동 스크롤 없이 긴 이미지로
-  var upEntry = dir < 0 && old !== el && el.scroll && !el.scroll.nolock && !PORT;
-  if (el.cam) el.manual = !!upEntry;
   watchPlay(el);
   arrowTheme(el); document.body.classList.toggle('onto-slide', el.key === ONTO_SLIDE);
   warm(n);
   el.maxOff = 0; nextBtn.classList.remove('ready');
   if (el.scroll && !el.scroll.nolock) lockNext(); else { nextLocked = false; nextBtn.classList.remove('off'); }
-  if (upEntry) {
-    if (el.cam) { el.cam.style.visibility = 'hidden'; if (el.navEl) el.navEl.style.visibility = ''; }
-    el.afterStarted = false; setOff(el, el.scroll.h - H, 0, true); startAfter(el, 0);
-    el.videos.forEach(function (v) { if (!v.after) play(v); });
-    return;
-  }
   if (el.cam && !PORT) {
     el.manual = false; el.cam.style.visibility = ''; if (el.navEl) el.navEl.style.visibility = ''; el.off = 0; setOff(el, 0); play(el.cam);
     // 기기에서 영상이 2.5초 안에 시작하지 않으면 긴 이미지를 직접 내리는 방식으로 전환(메뉴·자동 스크롤이 멈춰 보이지 않게)
@@ -427,7 +390,7 @@ setTimeout(prefetchAll, 1500);
 // 화면 방향이 바뀌면(가로↔세로) 그 배치로 다시 그림
 window.addEventListener('resize', function () { if (!FORCE && (window.innerHeight > window.innerWidth) !== PORT) location.reload(); });
 
-// 터치: 위아래로 쓸어 앞뒤 장(좌우도 됨), 긴 장은 안쪽을 끝까지 끈 뒤 한 번 더, 상단 메뉴/로고·아래 가운데 표시 탭으로 이동
+// 터치: 좌우 스와이프로 앞뒤, 스크롤 장은 위아래 드래그, 탭 영역(상단 메뉴/로고/좌우 끝)으로 이동
 var sx = null, sy = 0, dragging = false, startOff = 0;
 var idleT = null;
 // 온톨로지 시각화 앱(같은 dab2n.github.io 라 안쪽 터치도 무조작 타이머에 반영)
@@ -470,38 +433,15 @@ document.addEventListener('pointermove', function (e) {
   }
   if (dragging) setOff(el, startOff - dy * H / stage.getBoundingClientRect().height, 0, true);
 });
-// 휠: 한 번 굴리면 한 장. 트랙패드 관성으로 이어지는 휠은 멈출 때까지 무시(한 번에 여러 장 넘어가지 않게)
-var wAcc = 0, wLast = 0, wLock = 0;
-function wheelStep(dy) {
-  var now = Date.now(), quiet = now - wLast > 250; wLast = now;
-  if (now < wLock) { wLock = Math.max(wLock, now + 200); return; }
-  if (quiet) wAcc = 0; wAcc += dy;
-  if (Math.abs(wAcc) < 40) return;
-  var down = wAcc > 0; wAcc = 0; wLock = now + MOVE_MS + 200; down ? goNext() : goPrev();
-}
 document.addEventListener('wheel', function (e) {
-  if (onto.classList.contains('on')) return;
-  var el = slides[cur], dy = e.deltaY;
-  if (el.scroll && !PORT) {  // 긴 장: 안쪽을 먼저 끝까지 움직이고, 끝에서 한 번 더 굴리면 앞뒤 장으로
-    var max = el.scroll.h - H, off = el.cam && !el.manual ? camOff(el.scroll, el.cam.currentTime) : el.off || 0;
-    if (dy > 0 && off < max - 1 || dy < 0 && off > 1) {
-      timers.forEach(clearTimeout); timers = []; manual(el); setOff(el, (el.off || 0) + dy, 0, true);
-      if (el.off >= max - 1 || el.off <= 1) wLock = Math.max(wLock, Date.now() + 400);  // 끝에 닿은 그 휠로는 넘기지 않음
-      wLast = Date.now(); return;
-    }
-  }
-  wheelStep(dy);
+  var el = slides[cur]; if (!el.scroll || PORT) return;
+  timers.forEach(clearTimeout); timers = []; manual(el); setOff(el, (el.off || 0) + e.deltaY, 0, true);
 }, { passive: true });
 document.addEventListener('pointerup', function (e) {
   if (e.button === 2) { sx = null; dragging = false; return; }
   if (sx === null) return;
   var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-  if (dragging) {  // 긴 장: 끝에 닿은 상태에서 시작한 드래그면 앞뒤 장으로
-    dragging = false; var c1 = slides[cur], max1 = c1.scroll.h - H;
-    if (dy < -60 && startOff >= max1 - 1) goNext(); else if (dy > 60 && startOff <= 1) goPrev();
-    return;
-  }
-  if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) return dy < 0 ? goNext() : goPrev();  // 위로 쓸면 다음 장
+  if (dragging) { dragging = false; return; }
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? goNext() : goPrev();
   var r = stage.getBoundingClientRect();
   var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
@@ -515,19 +455,19 @@ document.addEventListener('pointerup', function (e) {
     for (var k = 0; k < TAB_R.length; k++) if (mx >= TAB_R[k][0] - 28 && mx < TAB_R[k][1] + 28) return go(tabStart[k]);
     return;
   }
-  if (y > 0.9 && Math.abs(x - 0.5) < 0.04) goNext();  // 아래 가운데 표시
+  if (x < EDGE) goPrev(); else if (x > 1 - EDGE) goNext();
 });
+// 오른쪽 클릭: 긴 장 안쪽 스크롤과 상관없이 바로 다음 장
+document.addEventListener('contextmenu', function () { if (!onto.classList.contains('on') && cur < slides.length - 1) go(cur + 1); });
 document.addEventListener('mousemove', function (e) {  // 누를 수 있는 자리면 손가락 커서
   var r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, hand = false;
   if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
     var mx = PORT ? x * PW / PK : x * W, my = PORT ? y * PH / PK : y * H, sub = SUBS[tabOf[cur]], j = Math.floor((mx - SUB_X) / SUB_W);
     hand = sub && my > SUB_Y0 && my < SUB_Y1 && j >= 0 && j < sub.length || my < NAV_H && (mx < 160 || TAB_R.some(function (t) { return mx >= t[0] - 28 && mx < t[1] + 28; }))
-      || y > 0.9 && Math.abs(x - 0.5) < 0.04 && cur < slides.length - 1 && !document.body.classList.contains('onto-slide');
+      || my >= NAV_H && (x < EDGE && cur > 0 || x > 1 - EDGE && cur < slides.length - 1);
   }
   stage.classList.toggle('hand', !!hand);
 }, { passive: true });
-// 오른쪽 클릭: 긴 장 안쪽 스크롤과 상관없이 바로 다음 장
-document.addEventListener('contextmenu', function () { if (!onto.classList.contains('on') && cur < slides.length - 1) go(cur + 1); });
 ['contextmenu', 'dragstart', 'selectstart', 'gesturestart'].forEach(function (ev) {
   document.addEventListener(ev, function (e) { e.preventDefault(); });
 });
@@ -554,8 +494,8 @@ document.addEventListener('keydown', function (e) {
   else if (e.key === 'f' || e.key === 'F') { userExited = false; enterFs(); }
   else if (e.key === 'p' || e.key === 'P') { try { if (FORCE) sessionStorage.removeItem('iris-port'); else sessionStorage.setItem('iris-port', PORT ? '0' : '1'); } catch (x) {} location.reload(); }
   else if (onto.classList.contains('on')) return;  // 온톨로지 앱이 떠 있는 동안 뒤 장은 넘기지 않음
-  else if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') goNext();
-  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') goPrev();
+  else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') goNext();
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goPrev();
 });
 document.addEventListener('keyup', function (e) { if (e.key === 'Escape' && !isFs()) userExited = true; });
 // 터치 화면에서 전체화면 풀기: 왼쪽 위 로고를 3초 길게 누르면 전체화면 해제(주소창이 보임) + 다시 잠그지 않음.
