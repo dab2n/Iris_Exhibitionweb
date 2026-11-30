@@ -113,8 +113,15 @@ async function main(scenes) {
       '05-05': async () => { mx = 1300; my = 600; await open(MEET + '/map', 1680, 1050); await hideCursor(true);
         await clickText('사용자 여정별 필요 기능', '*', 10); await wait(2000); await mouse('mouseMoved', 1300, 600); await hideCursor(true); await shot('05-05'); },
     };
+    // 시나리오 Mobile 06(05-16) 에이전틱 넛지: 발표 웹(~/IRIS-presentation) 36→37→38장(버뮤다)을 그대로 찍음
+    const key = k => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k, windowsVirtualKeyCode: 39 }).then(() => cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: 39 }));
+    S['05-16'] = async () => { await open('file://' + os.homedir() + '/IRIS-presentation/index.html#36', 1920, 1080); await hideCursor(true);
+      await record('05-16', async () => { await wait(2600); await key('ArrowRight'); await wait(2800); await key('ArrowRight'); await wait(3800); }); };
     S.probe = async () => { for (const [w, h] of [[1920, 1200], [1680, 1050]]) { for (const u of [URL0, MEET, MEET + '/map']) {
       await open(u, w, h); await hideCursor(true); await shot(`probe-${w}-${u.split('/').pop() || 'home'}`); } } };
+    S.gprobe = async () => { await open(URL0, 1512, 812); await ev(`document.querySelectorAll('a[href*="mail.google.com"]').forEach(a => a.removeAttribute('target'))`);
+      const p = await ev(`(() => { const b = document.querySelector('a[href*="mail.google.com"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+      await click(p[0], p[1], 300); await sleep(6000); await hideCursor(true); await shot('gprobe'); console.log(await ev('location.host + location.pathname')); };
     for (const s of scenes.length ? scenes : Object.keys(S)) await S[s]();
     ws.close();
   } finally { ch.kill('SIGKILL'); await sleep(300); fs.rmSync(prof, { recursive: true, force: true }); }
