@@ -98,7 +98,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130144500';
+var V = 'v261130144731';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -542,10 +542,12 @@ function enterFs() {
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
   }).catch(function () {});
 }
-function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+// 브라우저 자체 전체화면(F11·초록 버튼)도 전체화면으로 봄 — 그땐 Fullscreen API 값이 비어 있음
+function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || innerWidth >= screen.width - 1 && innerHeight >= screen.height - 1; }
 function lockFs() { if (!isFs() && !userExited) enterFs(); }
 function onFsChange() { document.body.classList.toggle('fs', isFs()); }
 document.addEventListener('fullscreenchange', onFsChange);
+window.addEventListener('resize', onFsChange); onFsChange();
 document.addEventListener('webkitfullscreenchange', onFsChange);
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') { userExited = true; if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
