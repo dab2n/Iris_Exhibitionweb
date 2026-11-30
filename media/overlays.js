@@ -140,26 +140,6 @@ var OVERLAYS = [
   ]
  },
  {
-  "slide": "05-16",
-  "after": false,
-  "loop": true,
-  "feather": false,
-  "fade": "",
-  "src": "media/05-16.mp4",
-  "gbox": [
-   905,
-   311,
-   834,
-   576
-  ],
-  "box": [
-   0.4713541666666667,
-   0.287962962962963,
-   0.434375,
-   0.5333333333333333
-  ]
- },
- {
   "slide": "05-03",
   "after": false,
   "loop": true,

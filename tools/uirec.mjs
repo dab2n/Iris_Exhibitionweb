@@ -92,7 +92,7 @@ async function main(scenes) {
       console.log(name, frames.length, 'frames', ((tEnd - t0) * SLOW).toFixed(1) + 's', (frames.length / ((tEnd - t0) * SLOW)).toFixed(0) + 'fps'); fs.rmSync(dir, { recursive: true });
     }
     const shot = async name => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
-    const hideCursor = v => ev(`(document.getElementById('__cur')||{style:{}}).style.opacity = '${v ? 0 : 1}'`);
+    const hideCursor = v => ev(`[document, ...[...document.querySelectorAll('iframe')].map(f => { try { return f.contentDocument; } catch (e) {} })].forEach(d => { const c = d && d.getElementById('__cur'); if (c) c.style.opacity = '${v ? 0 : 1}'; })`);  // 플로우 맵은 iframe 안 → 거기 커서도
 
     const S = {
       // 홈 → 최근 회의 '1주차 회의' 열기
