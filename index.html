@@ -66,6 +66,9 @@
   .slide video{transition:opacity .35s ease}
   .slide img.cardin{opacity:0;transform:translate3d(0,36px,0);transition:opacity .6s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
   .slide.sin img.cardin{opacity:1;transform:none}
+  .slide img.linein{clip-path:inset(0 0 100% 0);-webkit-clip-path:inset(0 0 100% 0);transition:clip-path .3s cubic-bezier(.4,0,.2,1),-webkit-clip-path .3s cubic-bezier(.4,0,.2,1)}
+  .slide img.linein.h{clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0)}
+  .slide.sin img.linein{clip-path:inset(0);-webkit-clip-path:inset(0)}
   .pill{position:absolute;z-index:8;border:0;border-radius:999px;display:flex;align-items:center;gap:.5em;white-space:nowrap;
     font:500 clamp(13px,0.94vw,18px)/1 "SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.01em;
     transition:opacity .35s ease,transform .2s ease}
@@ -90,7 +93,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130223611';
+var V = 'v261130225221';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -130,7 +133,9 @@ var GROW = { '02-02': [
   { img: '', x0: 972, x1: 1396, y1: 898, top: 718, ms: 900, delay: 1600 } ] };
 var HIRES = { '05-04': [480, 400, 960, 600], '05-05': [480, 400, 960, 600], '05-10': [350, 402, 1220, 664] };
 // (11-30) Design System 03: 아래로 스크롤이 끝나면 Flow Map 카드가 왼쪽 위부터 차례로 올라옴. [파일, x, y, w, h] (1920 x ch 기준)
-var CARDS = { '04-03': [['c1', 306, 1160, 414, 109], ['c2', 305, 1306, 412, 223], ['c3', 789, 1306, 412, 225], ['c4', 790, 1617, 411, 252]] };
+// 카드 사이 선은 앞 카드가 나온 뒤 그어지고(v 위→아래, h 왼→오), 선이 닿으면 다음 카드. [파일, x, y, w, h, 방향(선만), 시작 ms]
+var CARDS = { '04-03': [['c1', 306, 1160, 414, 109, '', 0], ['l1', 509, 1269, 7, 37, 'v', 450], ['c2', 305, 1306, 412, 223, '', 700],
+  ['l2', 717, 1432, 72, 7, 'h', 1150], ['c3', 789, 1306, 412, 225, '', 1450], ['l3', 992, 1531, 7, 86, 'v', 1900], ['c4', 790, 1617, 411, 252, '', 2200]] };
 var LOOP = ['04-01'];  // (11-30) Design System 첫 장(Discussion Flow)은 계속 반복
 var IDLE_MS = 60000;  // 1분 동안 조작이 없으면 첫 장(Background)으로
 // 영상이 메뉴 영역까지 덮는 장: 메뉴(slides/키-nav.png, 투명)를 영상 위에 한 번 더 올림
@@ -149,8 +154,8 @@ function buildCanvas(key, ch, withVideo, vids) {
   var cv = document.createElement('div'), img = new Image();
   cv.className = 'canvas'; cv.style.height = ch / H * 100 + '%';
   img.src = 'slides/' + key + '.png?' + V; img.draggable = false; cv.appendChild(img);
-  if (CARDS[key]) CARDS[key].forEach(function (q, i) { var c = new Image(); c.src = 'slides/' + key + '-' + q[0] + '.png?' + V; c.className = PORT ? '' : 'cardin';  /* 세로 화면은 늘 보임 */ c.draggable = false;
-    c.style.left = pct(q[1], W); c.style.top = pct(q[2], ch); c.style.width = pct(q[3], W); c.style.height = pct(q[4], ch); c.style.transitionDelay = i * 160 + 'ms'; cv.appendChild(c); });
+  if (CARDS[key]) CARDS[key].forEach(function (q, i) { var c = new Image(); c.src = 'slides/' + key + '-' + q[0] + '.png?' + V; c.className = PORT ? '' : q[5] ? 'linein ' + q[5] : 'cardin';  /* 세로 화면은 늘 보임 */ c.draggable = false;
+    c.style.left = pct(q[1], W); c.style.top = pct(q[2], ch); c.style.width = pct(q[3], W); c.style.height = pct(q[4], ch); c.style.transitionDelay = q[6] + 'ms'; cv.appendChild(c); });
   if (HIRES[key]) { var hi = new Image(), q = HIRES[key]; hi.src = 'slides/' + key + '-hi.png?' + V; hi.draggable = false;  // 웹 UI 정지 화면은 2배 해상도로 위에(PNG 엔 1배)
     hi.style.left = pct(q[0], W); hi.style.top = pct(q[1], ch); hi.style.width = pct(q[2], W); hi.style.height = pct(q[3], ch); cv.appendChild(hi); }
   if (withVideo) OVERLAYS.forEach(function (ov) {  // GIF 로 만든 움직이는 부분 (media/, tools/overlays.py 로 생성)
