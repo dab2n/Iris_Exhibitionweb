@@ -32,10 +32,10 @@
   .win > div{position:absolute}
   .arrow{position:absolute;top:50%;width:3.4%;aspect-ratio:1;margin-top:-1.7%;border-radius:50%;z-index:5;
     background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;
-    box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 12px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08);transition:opacity .4s ease,background .4s ease,box-shadow .4s ease}
+    box-shadow:0 0 0 1px rgba(0,0,0,.14),0 2px 12px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.1);transition:opacity .4s ease,background .4s ease,box-shadow .4s ease}
   body.portrait .arrow{width:6%;margin-top:-3%}
   .arrow::after{content:"";position:absolute;inset:0;margin:auto;width:24%;height:24%;
-    border:solid rgba(17,17,17,.78);border-width:0 2px 2px 0;transition:border-color .4s ease}
+    border:solid #111;border-width:0 2.5px 2.5px 0;transition:border-color .4s ease}  /* (11-30) 흰 화면에서도 잘 보이게 진하고 굵게 */
   /* 어두운 장: 반투명 흰 원 + 흰 화살표 (밝은 장은 위의 흰 원 + 검은 화살표) */
   .arrow.dark{background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.32),0 2px 14px rgba(0,0,0,.35)}
   .arrow.dark::after{border-color:#fff}
@@ -88,7 +88,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130145154';
+var V = 'v261130150427';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -166,7 +166,7 @@ function win(key, ch, s, dx, dy, k, withVideo, vids, cls) {
 function sampleBg(img, el) {  // 화면 밖(비율이 맞지 않을 때 남는 곳) 배경 = 장 왼쪽 위 색
   img.addEventListener('load', function () {
     try { var c = document.createElement('canvas').getContext('2d'); c.drawImage(img, -4, -4); var d = c.getImageData(0, 0, 1, 1).data;
-      el.bg = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; if (el.classList.contains('on')) document.body.style.background = el.bg;
+      el.bg = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; if (!PORT) el.style.backgroundColor = el.bg;  /* 흐림 마스크(크레딧 위아래) 뒤로 검은 바탕이 비치지 않게 */ if (el.classList.contains('on')) document.body.style.background = el.bg;
       // 버튼이 놓이는 자리(왼쪽·오른쪽 가운데)의 밝기 → 어두우면 흰 버튼
       var iw = img.naturalWidth, ih = Math.min(img.naturalHeight, iw * 9 / 16);
       el.dark = [0.036, 0.93].map(function (fx) { var L = 0; c.clearRect(0, 0, 40, 40); c.drawImage(img, iw * fx, ih * 0.47, iw * 0.034, ih * 0.06, 0, 0, 20, 20);

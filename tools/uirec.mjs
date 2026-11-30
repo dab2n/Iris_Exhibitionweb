@@ -89,14 +89,14 @@ async function main(scenes) {
         await record('05-03', async () => { await sleep(700); await wheel(1000, 480, 900, 2600); await sleep(900);
           await clickText('플로우 맵', 'button,a,[role=tab],div,span', 900); await sleep(3000); }); },
       // 안건 확대 → 의견 카드 누르면 원문이 그 자리로 가서 재생
-      '05-06': async () => { mx = 1000; my = 560; await open(MEET + '/map', 1440, 929);
+      '05-06': async () => { mx = 1000; my = 560; await open(MEET + '/map', 1440, 900);
         await record('05-06', async () => { await sleep(700); await clickText('사용자 여정별 필요 기능', '*', 900); await sleep(1600);
           await clickText('워밍업', '*', 800); await sleep(4500); }); },
       // 정지 화면: 요약 안건별(05-04), 안건 확대(05-05)
       '05-04': async () => { await open(MEET, 1440, 900); await hideCursor(true);
         await ev(`(() => { const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && /논의 쟁점|안건별/.test(e.textContent)); if (h) h.scrollIntoView({ block: 'start' }); return !!h; })()`);
         await sleep(800); await shot('05-04'); },
-      '05-05': async () => { mx = 1300; my = 600; await open(MEET + '/map', 1440, 929); await hideCursor(true);
+      '05-05': async () => { mx = 1300; my = 600; await open(MEET + '/map', 1440, 900); await hideCursor(true);
         await clickText('사용자 여정별 필요 기능', '*', 10); await sleep(2000); await mouse('mouseMoved', 1300, 600); await shot('05-05'); },
     };
     for (const s of scenes.length ? scenes : Object.keys(S)) await S[s]();

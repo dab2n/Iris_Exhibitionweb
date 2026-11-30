@@ -20,7 +20,7 @@ O = [  # slide, gif, block(w,h), region r, placement (x,y,s)
  ('05-02', H + '/Iris_Exhibitionweb/rec/05-02.mp4', (2880,1864), (0,0,2880,1864), (944,342,732/2880)),  # 노트북 화면 안쪽 732x474  # (11-30) 새 UI 녹화 tools/uirec.mjs
  ('04-04', D+'Iris_CubeSlides_2000_HQ.gif',       (2000,1064), (0,32,2000,1000),  (0,120,0.96)),  # 위아래 32px 씩 고르게 잘라 메뉴 아래를 꽉 채움
  ('05-03', H + '/Iris_Exhibitionweb/rec/05-03.mp4', (2880,1800), (0,0,2880,1800), (240,150,0.5)),
- ('05-06', H + '/Iris_Exhibitionweb/rec/05-06.mp4', (2880,1858), (0,0,2880,1858), (480,400,1/3)),  # 글은 PNG 에 구워진 것 그대로, 안쪽 화면(960x619)만 교체
+ ('05-06', H + '/Iris_Exhibitionweb/rec/05-06.mp4', (2880,1800), (0,0,2880,1800), (480,400,1/3)),  # 글은 PNG 에 구워진 것 그대로, 안쪽 화면(960x619)만 교체
  ('05-08', D+'Iris_Figjam_2000.gif',              (2000,1543), (0,0,2000,1543),   fit(2000,1543,840)),
  ('05-09', D+'Iris_Notion_2000.gif',              (2000,1403), (0,0,2000,1403),   fit(2000,1403,840)),
  ('05-12', D+'Iris_Recording_2000.gif',           (2000,1162), (420,20,1160,1122),(885,150,0.811)),
@@ -33,6 +33,7 @@ FEATHER = {'04-01'}  # 좌우 끝을 배경으로 흐리게(메뉴는 slides/키
 CANVAS_H = {'02-01': 1714, '02-04': 1953, '04-03': 1869}
 # 영상은 슬라이드 PNG 위에 합성해 가로 전체(스크롤 장은 그 띠, 나머지는 화면 전체)로 만든다.
 # 감마는 sRGB(iec61966-2-1)로 표기해야 크롬이 PNG·CSS 색과 똑같이 그린다(bt709 이면 어두운 색이 떠 보임). 스크롤 장 띠의 위/아래 끝은 CSS 로 흐림
+LUT = {'05-09': "lutrgb=r='clip(val-7,0,255)':g='clip(val-1,0,255)':b='clip(val-7,0,255)'"}  # (11-30) GIF 바탕(38,42,44)을 장 배경(34,41,42)과 같게
 FADE = {}  # 흐림 마스크는 스크롤 중 깜빡임 원인이라 뺌(sRGB 표기로 색 경계 없음)  # 피그마 '(스크롤)' 프레임 높이
 # 플로우맵 화면 녹화(프레임N_ GIF, 2000폭): 안의 화면(302,404 1395x902)만 잘라 블록 130:5140 플로우맵 프레임 위치에
 # (2026-11-05) Web 03·04 는 피그마 224:855 새 화면(정지 이미지)으로 바꿔 녹화 GIF 는 뺌
@@ -88,6 +89,7 @@ if __name__ == '__main__':
             base.save(f'{TMP}/chk_{sl}.png'); continue
         vf = (f"crop={round(b['crop'][2]*g)}:{round(b['crop'][3]*g)}:{round(b['crop'][0]*g)}:{round(b['crop'][1]*g)}," if b['crop'] else '') + \
              f"scale={bw}:{bh}:flags=lanczos"
+        if sl in LUT: vf += ',' + LUT[sl]
         if sl in ROTATE:
             t = ROTATE[sl]
             vf = f"split[a][b];[a]trim=start={t},setpts=PTS-STARTPTS[x];[b]trim=end={t},setpts=PTS-STARTPTS[y];[x][y]concat," + vf
