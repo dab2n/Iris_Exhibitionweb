@@ -64,6 +64,8 @@
   .slide.grow .grow-l{clip-path:var(--c1);-webkit-clip-path:var(--c1);transition:clip-path var(--t) cubic-bezier(.22,.61,.36,1) var(--d),-webkit-clip-path var(--t) cubic-bezier(.22,.61,.36,1) var(--d)}
   /* 새로 불러온 영상은 첫 장면이 준비되면 서서히 나타남(Design System 처음 들어갈 때 등) */
   .slide video{transition:opacity .35s ease}
+  .slide img.cardin{opacity:0;transform:translate3d(0,36px,0);transition:opacity .6s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
+  .slide.sin img.cardin{opacity:1;transform:none}
   .pill{position:absolute;z-index:8;border:0;border-radius:999px;display:flex;align-items:center;gap:.5em;white-space:nowrap;
     font:500 clamp(13px,0.94vw,18px)/1 "SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.01em;
     transition:opacity .35s ease,transform .2s ease}
@@ -88,7 +90,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130213800';
+var V = 'v261130223134';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -127,6 +129,8 @@ var GROW = { '02-02': [
   { img: '-s1', x0: 1396, x1: 1745, y1: 920, top: 630, ms: 1200, delay: 350 },
   { img: '', x0: 972, x1: 1396, y1: 898, top: 718, ms: 900, delay: 1600 } ] };
 var HIRES = { '05-04': [480, 400, 960, 600], '05-05': [480, 400, 960, 600], '05-10': [350, 402, 1220, 664] };
+// (11-30) Design System 03: 아래로 스크롤이 끝나면 Flow Map 카드가 왼쪽 위부터 차례로 올라옴. [파일, x, y, w, h] (1920 x ch 기준)
+var CARDS = { '04-03': [['c1', 306, 1160, 414, 109], ['c2', 305, 1306, 412, 223], ['c3', 789, 1306, 412, 225], ['c4', 790, 1617, 411, 252]] };
 var LOOP = ['04-01'];  // (11-30) Design System 첫 장(Discussion Flow)은 계속 반복
 var IDLE_MS = 60000;  // 1분 동안 조작이 없으면 첫 장(Background)으로
 // 영상이 메뉴 영역까지 덮는 장: 메뉴(slides/키-nav.png, 투명)를 영상 위에 한 번 더 올림
@@ -145,6 +149,8 @@ function buildCanvas(key, ch, withVideo, vids) {
   var cv = document.createElement('div'), img = new Image();
   cv.className = 'canvas'; cv.style.height = ch / H * 100 + '%';
   img.src = 'slides/' + key + '.png?' + V; img.draggable = false; cv.appendChild(img);
+  if (CARDS[key]) CARDS[key].forEach(function (q, i) { var c = new Image(); c.src = 'slides/' + key + '-' + q[0] + '.png?' + V; c.className = PORT ? '' : 'cardin';  /* 세로 화면은 늘 보임 */ c.draggable = false;
+    c.style.left = pct(q[1], W); c.style.top = pct(q[2], ch); c.style.width = pct(q[3], W); c.style.height = pct(q[4], ch); c.style.transitionDelay = i * 160 + 'ms'; cv.appendChild(c); });
   if (HIRES[key]) { var hi = new Image(), q = HIRES[key]; hi.src = 'slides/' + key + '-hi.png?' + V; hi.draggable = false;  // 웹 UI 정지 화면은 2배 해상도로 위에(PNG 엔 1배)
     hi.style.left = pct(q[0], W); hi.style.top = pct(q[1], ch); hi.style.width = pct(q[2], W); hi.style.height = pct(q[3], ch); cv.appendChild(hi); }
   if (withVideo) OVERLAYS.forEach(function (ov) {  // GIF 로 만든 움직이는 부분 (media/, tools/overlays.py 로 생성)
@@ -311,6 +317,7 @@ var cur = 0, timers = [];
 // 스크롤 장(가로): off = 위로 올라간 거리(px, 1920x1080 기준). 자동 스크롤 + 손으로 위아래 드래그
 function startAfter(el, ms) {
   if (el.afterStarted) return; el.afterStarted = true;
+  if (CARDS[el.key]) setTimeout(function () { if (el.classList.contains('on')) el.classList.add('sin'); }, ms || 0);  // 스크롤이 끝나면 카드 슬라이드인
   setTimeout(function () { if (el.classList.contains('on')) el.videos.forEach(function (v) { if (v.after) play(v); }); }, ms || 0);
 }
 function setOff(el, off, ms, free) {
@@ -383,6 +390,7 @@ function goNow(n) {
     return; }
   el.videos.forEach(function (v) { if (!v.after) play(v); else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
   var sc = el.scroll;
+  el.classList.remove('sin');
   if (sc) {
     el.afterStarted = false;
     if (PORT) timers.push(setTimeout(function () { startAfter(el, 0); unlockNext(); }, sc.delay));
@@ -400,7 +408,7 @@ var idleT = null;
 // 온톨로지 시각화 앱(같은 dab2n.github.io 라 안쪽 터치도 무조작 타이머에 반영)
 var ONTO_SLIDE = '03-01', ONTO_URL = 'https://dab2n.github.io/iris-ontology/', onto = document.getElementById('onto'), ontoF = null;
 function openOnto() {
-  if (!ontoF) { ontoF = document.createElement('iframe'); ontoF.src = ONTO_URL; ontoF.allow = 'fullscreen';
+  if (!ontoF) { ontoF = document.createElement('iframe'); ontoF.src = ONTO_URL + '?' + V;  /* 배포마다 새로 받게(예전 앱이 캐시로 뜨던 문제) */ ontoF.allow = 'fullscreen';
     ontoF.addEventListener('load', function () { try { ['pointerdown', 'keydown', 'wheel'].forEach(function (ev) { ontoF.contentWindow.addEventListener(ev, poke, { passive: true }); }); } catch (e) {} });
     onto.insertBefore(ontoF, onto.firstChild); }
   timers.forEach(clearTimeout); timers = []; slides[cur].videos.concat(slides[cur].cam || []).forEach(function (v) { v.pause(); });
