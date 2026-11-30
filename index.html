@@ -88,7 +88,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261130150937';
+var V = 'v261130173648';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -126,6 +126,7 @@ var GROW = { '02-02': [
   { img: '-s1', x0: 960, x1: 1396, y1: 920, top: 360, ms: 1200, delay: 350 },
   { img: '-s1', x0: 1396, x1: 1745, y1: 920, top: 630, ms: 1200, delay: 350 },
   { img: '', x0: 972, x1: 1396, y1: 898, top: 718, ms: 900, delay: 1600 } ] };
+var HIRES = { '05-04': [480, 400, 960, 600], '05-05': [480, 400, 960, 600] };
 var LOOP = ['04-01'];  // (11-30) Design System 첫 장(Discussion Flow)은 계속 반복
 var IDLE_MS = 60000;  // 1분 동안 조작이 없으면 첫 장(Background)으로
 // 영상이 메뉴 영역까지 덮는 장: 메뉴(slides/키-nav.png, 투명)를 영상 위에 한 번 더 올림
@@ -144,6 +145,8 @@ function buildCanvas(key, ch, withVideo, vids) {
   var cv = document.createElement('div'), img = new Image();
   cv.className = 'canvas'; cv.style.height = ch / H * 100 + '%';
   img.src = 'slides/' + key + '.png?' + V; img.draggable = false; cv.appendChild(img);
+  if (HIRES[key]) { var hi = new Image(), q = HIRES[key]; hi.src = 'slides/' + key + '-hi.png?' + V; hi.draggable = false;  // 웹 UI 정지 화면은 2배 해상도로 위에(PNG 엔 1배)
+    hi.style.left = pct(q[0], W); hi.style.top = pct(q[1], ch); hi.style.width = pct(q[2], W); hi.style.height = pct(q[3], ch); cv.appendChild(hi); }
   if (withVideo) OVERLAYS.forEach(function (ov) {  // GIF 로 만든 움직이는 부분 (media/, tools/overlays.py 로 생성)
     if (ov.slide !== key) return;
     var v = document.createElement('video');
