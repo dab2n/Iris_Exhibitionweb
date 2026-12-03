@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Iris — Exhibition</title>
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
+  html,body{margin:0;height:100%;background:#fff;overflow:hidden;overscroll-behavior:none;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
   body{transition:background-color .35s}
   /* (11-30) 마우스로 보는 전시: 커서는 늘 보이게, 누를 수 있는 곳(메뉴·로고·좌우 버튼)에선 손가락 */
@@ -20,6 +20,8 @@
   .canvas{position:absolute;left:0;top:0;width:100%;will-change:transform;backface-visibility:hidden}
   .slide img.nav{height:11.111%}
   .slide > video{z-index:1}
+  .canvas .navcap{position:absolute;left:0;top:0;width:100%;height:11.111%;background-size:100% auto;background-repeat:no-repeat;pointer-events:none}
+  .slide video.round{border-radius:.857%/1.371%}
   .slide img.nav,.slide img.top{z-index:2}
   .slide img.nav.solid{height:13.333%;object-fit:contain;object-position:top}
   .slide video.feather{-webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent)}
@@ -95,7 +97,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261201021029';
+var V = 'v261203175646';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -171,8 +173,10 @@ function buildCanvas(key, ch, withVideo, vids) {
     v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
     v.style.left = ov.box[0] * 100 + '%'; v.style.top = ov.box[1] * 100 + '%';
     v.style.width = ov.box[2] * 100 + '%'; v.style.height = ov.box[3] * 100 + '%';
-    if (ov.feather) v.className = 'feather'; if (ov.rad) { var rx = ov.rad / (ov.box[2] * W) * 100 + '%', ry = ov.rad / (ov.box[3] * ch) * 100 + '%'; v.style.borderRadius = rx + ' ' + rx + ' 0 0 / ' + ry + ' ' + ry + ' 0 0'; }  // 노트북 화면 위 모서리
+    if (ov.feather) v.className = 'feather'; if (ov.round) v.className = 'round'; if (ov.rad) { var rx = ov.rad / (ov.box[2] * W) * 100 + '%', ry = ov.rad / (ov.box[3] * ch) * 100 + '%'; v.style.borderRadius = rx + ' ' + rx + ' 0 0 / ' + ry + ' ' + ry + ' 0 0'; }  // 노트북 화면 위 모서리
     cv.appendChild(v); vids.push(v);
+    if (ov.box[1] * ch < NAV_H - 1 && ch === H && !ov.feather && !cv.querySelector('.navcap')) {  // (12-03) 메뉴까지 덮는 영상: 메뉴 띠를 PNG 에서 잘라 위에 — 영상이 검게 비어도 메뉴는 그대로
+      var nc = document.createElement('div'); nc.className = 'navcap'; nc.style.backgroundImage = 'url(slides/' + key + '.png?' + V + ')'; cv.appendChild(nc); }
   });
   return { cv: cv, img: img };
 }
@@ -220,8 +224,7 @@ TABS.forEach(function (t, ti) {
           var s = this.parentNode; if (s === slides[cur] && !s.manual && this.currentTime * 1000 >= s.scroll.delay + SCROLL_MS - 60) unlockNext(); });
         cam.addEventListener('timeupdate', function () {  // 영상이 실제로 돌기 시작하면 그때 HTML 메뉴를 숨김(영상에 메뉴가 그려져 있음)
           var s = this.parentNode; if (s.manual) this.pause(); });
-        // 영상(메뉴가 그려져 있음)이 실제로 화면에 나타나는 순간에 HTML 메뉴를 숨김 — 둘 다 안 보이는 틈이 없게
-        cam.onShown = function () { var s = this.parentNode; if (!s.manual && s.navEl && s === slides[cur]) s.navEl.style.visibility = 'hidden'; };
+        // (12-03) HTML 메뉴는 숨기지 않음 — 영상 메뉴와 같은 그림(장 색 + 메뉴 PNG)이라 겹쳐도 같고, 영상이 검게 비거나 멈춰도 메뉴는 남음
         // 끝나면 되감지 않음(TV 는 되감을 때 앞 장면이 보여 화면이 위로 튐) → 맨 아래에 둔 긴 이미지 + 그 안 영상 반복으로 넘김
         cam.addEventListener('ended', function () { var s = this.parentNode; if (this.loopFrom != null && s === slides[cur]) manual(s); });
       }
@@ -383,7 +386,7 @@ function goNow(n) {
       old.videos.forEach(function (v) { v.pause(); v.currentTime = 0; });
       allVideos(old).forEach(detach);  // 사라진 장의 영상은 바로 놓아 줌(동시에 열린 영상 수 최소)
       if (old.scroll && !PORT) { old.maxOff = 0; setOff(old, 0); }
-      if (old.cam) { old.cam.pause(); old.cam.style.visibility = ''; old.manual = false; if (old.navEl) old.navEl.style.visibility = 'hidden'; }
+      if (old.cam) old.cam.pause();  // (12-03) 나가는 장은 보이던 그대로 페이드아웃 — 숨겨 둔/비운 카메라 영상을 다시 켜면 검은 화면·검은 메뉴가 번쩍임(상태는 들어올 때 초기화)
     }, 400);
   }
   cur = n; var el = slides[cur]; el.classList.add('on'); if (el.bg) document.body.style.background = el.bg; if (GROW[el.key] && !PORT) { el.classList.remove('grow'); void el.offsetWidth; el.classList.add('grow'); }
