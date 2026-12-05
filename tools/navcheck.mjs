@@ -24,6 +24,11 @@ try {
   await cdp('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1 });
   const n = await ev('slides.length'); const key = k => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k, windowsVirtualKeyCode: k === 'ArrowRight' ? 39 : 37 }).then(() => cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: k === 'ArrowRight' ? 39 : 37 }));
   const DWELL = +(process.env.DWELL || 1600);
+  if (process.env.SCEN === 'onto') {  // 온톨로지 장: 이전 장 → 들어와 끝까지, 앱 열고 닫기, 다음 장 → 다시 뒤로
+    const i = await ev(`slides.findIndex(s => s.key === ONTO_SLIDE)`); const step = async (e, ms, s) => { await ev(e); curSlide = s; await sleep(ms); };
+    await step(`go(${i - 1})`, 2500, i - 1); await step(`go(${i})`, 22000, i); await step(`openOnto()`, 6000, 100); await step(`closeOnto()`, 3000, i);
+    await step(`go(${i + 1})`, 3000, i + 1); await step(`go(${i})`, 8000, i); await step(`go(${i - 1})`, 3000, i - 1);
+    await cdp('Page.stopScreencast'); await sleep(300); fs.writeFileSync(path.join(OUT, 'frames.json'), JSON.stringify({ keys: await ev('slides.map(s => s.key)'), frames })); console.log(frames.length, 'frames'); ws.close(); ch.kill('SIGKILL'); process.exit(0); }
   if (process.env.SCEN === 'manual') {  // 스크롤 장에서 손으로 움직인 뒤(수동 모드) 앞뒤로 나가기
     for (const k of await ev(`Object.keys(CAM)`)) { const i = await ev(`slides.findIndex(s => s.key === '${k}')`);
       for (const d of [1, -1]) { await ev(`go(${i})`); curSlide = i; await sleep(2500); await ev(`manual(slides[${i}])`); await sleep(800); await ev(`go(${i + d})`); curSlide = i + d; await sleep(1500); } }

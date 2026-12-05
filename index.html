@@ -81,9 +81,10 @@
     box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.12);opacity:0;pointer-events:none}
   #ontoGo:active{transform:translateX(-50%) scale(.96)}
   body.onto-slide #ontoGo{opacity:1;pointer-events:auto}
-  #onto{position:fixed;inset:0;z-index:20;background:#e9f3fb;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+  #onto{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,#B3DEFF 0%,#9CD6FD 52%,#D6ECFB 100%);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
   #onto.on{opacity:1;visibility:visible;transition:opacity .35s ease}
-  #onto iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  #onto iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .4s ease}
+  #onto iframe.ready{opacity:1}  /* (12-05) 앱이 첫 장면을 칠하기 전(앱 기본 짙은 파랑·빈 검정)은 안 보이게 — 같은 하늘색 바탕 위로 페이드인 */
   #ontoBack{top:20px;right:24px;padding:.85em 1.3em;background:rgba(255,255,255,.96);color:#111;
     box-shadow:0 0 0 1px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.12)}
 </style>
@@ -97,7 +98,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261205112606';
+var V = 'v261205114711';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -424,7 +425,9 @@ var idleT = null;
 var ONTO_SLIDE = '03-01', ONTO_URL = 'https://dab2n.github.io/iris-ontology/', onto = document.getElementById('onto'), ontoF = null;
 function openOnto() {
   if (!ontoF) { ontoF = document.createElement('iframe'); ontoF.src = ONTO_URL + '?bg=light&' + V;  /* 밝은 바탕(앱 기본은 파랑) */  /* 배포마다 새로 받게(예전 앱이 캐시로 뜨던 문제) */ ontoF.allow = 'fullscreen';
-    ontoF.addEventListener('load', function () { try { ['pointerdown', 'keydown', 'wheel'].forEach(function (ev) { ontoF.contentWindow.addEventListener(ev, poke, { passive: true }); }); } catch (e) {} });
+    var f = ontoF, show = function () { f.classList.add('ready'); }; setTimeout(show, 6000);  // 늦어도 6초엔 보임
+    ontoF.addEventListener('load', function () { try { ['pointerdown', 'keydown', 'wheel'].forEach(function (ev) { f.contentWindow.addEventListener(ev, poke, { passive: true }); });
+      var w = f.contentWindow; w.requestAnimationFrame(function () { w.requestAnimationFrame(function () { setTimeout(show, 250); }); }); } catch (e) { show(); } });  // 앱 캔버스가 두 번 칠한 뒤
     onto.insertBefore(ontoF, onto.firstChild); }
   timers.forEach(clearTimeout); timers = []; slides[cur].videos.concat(slides[cur].cam || []).forEach(function (v) { v.pause(); });
   onto.classList.add('on'); poke();
