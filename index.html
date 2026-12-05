@@ -60,7 +60,8 @@
   /* Process 온톨로지 장: 하단 고정 '온톨로지 보러가기' → 시각화 앱을 전시 화면 위에 띄움(전체화면 유지), 오른쪽 위 '돌아가기' */
   .cw{position:absolute;inset:0;overflow:hidden}
   /* 크레딧이 위아래 끝에서 나타나고 사라질 때 흐리게 */
-  .cw.m-credit{-webkit-mask-image:linear-gradient(transparent 12%,#000 26%,#000 78%,transparent 94%);mask-image:linear-gradient(transparent 12%,#000 26%,#000 78%,transparent 94%)}
+  /* (12-05) CSS mask 는 전시 PC 에서 가려진 곳이 검게 칠해지고 스크롤까지 멈춤 → 흰 그라디언트를 위에 덮는 방식으로 */
+  .fade-credit{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff 12%,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 78%,#fff 94%)}
   .grow-l{position:absolute;inset:0;width:100%;height:100%;background-size:100% 100%;clip-path:var(--c0);-webkit-clip-path:var(--c0)}
   .slide.grow .grow-l{clip-path:var(--c1);-webkit-clip-path:var(--c1);transition:clip-path var(--t) cubic-bezier(.22,.61,.36,1) var(--d),-webkit-clip-path var(--t) cubic-bezier(.22,.61,.36,1) var(--d)}
   /* 새로 불러온 영상은 첫 장면이 준비되면 서서히 나타남(Design System 처음 들어갈 때 등) */
@@ -98,7 +99,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261205114711';
+var V = 'v261205121213';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -216,7 +217,7 @@ TABS.forEach(function (t, ti) {
     if (!PORT) {
       var c = buildCanvas(key, ch, true, el.videos); el.canvas = c.cv;
       sampleBg(c.img, el);
-      if (sc && sc.mask) { var cw = document.createElement('div'); cw.className = 'cw m-' + sc.mask; cw.appendChild(c.cv); el.appendChild(cw); }
+      if (sc && sc.mask) { var cw = document.createElement('div'); cw.className = 'cw'; cw.appendChild(c.cv); el.appendChild(cw); var fd = document.createElement('div'); fd.className = 'fade-' + sc.mask; el.appendChild(fd); }
       else el.appendChild(c.cv);
       if (CAM[key]) {  // 카메라 영상은 캔버스 위, 메뉴 아래
         var cam = document.createElement('video'); cam.dataset.src = 'media/' + key + '-cam.mp4?' + V; cam.muted = cam.playsInline = true; cam.preload = 'none';
