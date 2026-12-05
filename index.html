@@ -99,7 +99,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261205164515';
+var V = 'v261205170934';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -195,7 +195,7 @@ function win(key, ch, s, dx, dy, k, withVideo, vids, cls) {
 function sampleBg(img, el) {  // 화면 밖(비율이 맞지 않을 때 남는 곳) 배경 = 장 왼쪽 위 색
   img.addEventListener('load', function () {
     try { var c = document.createElement('canvas').getContext('2d'); c.drawImage(img, -4, -4); var d = c.getImageData(0, 0, 1, 1).data;
-      el.bg = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; if (!PORT) el.style.backgroundColor = el.bg;  /* 흐림 마스크(크레딧 위아래) 뒤로 검은 바탕이 비치지 않게 */ if (el.classList.contains('on')) document.body.style.background = el.bg;
+      el.bg = NAV_LIGHT[el.key] || 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')';  // 흰 메뉴 장은 화면 밖 여백도 흰색 if (!PORT) el.style.backgroundColor = el.bg;  /* 흐림 마스크(크레딧 위아래) 뒤로 검은 바탕이 비치지 않게 */ if (el.classList.contains('on')) document.body.style.background = el.bg;
       // 버튼이 놓이는 자리(왼쪽·오른쪽 가운데)의 밝기 → 어두우면 흰 버튼
       var iw = img.naturalWidth, ih = Math.min(img.naturalHeight, iw * 9 / 16);
       el.dark = [0.036, 0.93].map(function (fx) { var L = 0; c.clearRect(0, 0, 40, 40); c.drawImage(img, iw * fx, ih * 0.47, iw * 0.034, ih * 0.06, 0, 0, 20, 20);
