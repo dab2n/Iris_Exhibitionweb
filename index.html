@@ -99,7 +99,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261205121213';
+var V = 'v261205164515';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -123,6 +123,8 @@ var SCROLL = {
 var SCROLL_MS = 1500, SCROLL_EASE = 'cubic-bezier(.65,0,.35,1)';  // 3차 ease-in-out: 천천히 출발 → 한 번에 쓱 → 부드럽게 멈춤(카메라 영상과 같은 곡선)
 // 카메라 영상(가로): 스크롤 장 전체 흐름(위 정렬로 나타남 → 4초 뒤 1.8초 동안 내려감 → 아래 영상)을 미리 렌더링한 한 편(tools/camera.sh).
 // 손으로 끌거나 휠을 돌리면 그때부터 긴 이미지로 바꿔 직접 움직임. loop = 이 초부터 끝까지 반복(null 이면 끝 장면에서 멈춤)
+// (12-05) Research 01: 짙은 남색 메뉴 띠가 검게 보인다는 지적 → 흰 띠 + 검은 글자 메뉴(slides/키-nav-l.png)
+var NAV_LIGHT = { '02-01': '#fff' };
 var CAM = { '02-01': { loop: null }, '02-04': { loop: null }, '03-01': { loop: null } };  // 끝나면 마지막 장면에서 멈춤(반복 없음)
 function camOff(sc, t) { var p = Math.max(0, Math.min(1, (t * 1000 - sc.delay) / SCROLL_MS)); return sc.end * (p < .5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2); }
 // Research 02 그래프: s0 = 그래프 없는 배경, s1 = 줄무늬(40%) 없는 막대. 100%·44.2% 가 같이 차오르고, 100% 가 다 차면 40% 줄무늬가 차오름
@@ -205,7 +207,7 @@ function sampleBg(img, el) {  // 화면 밖(비율이 맞지 않을 때 남는 �
         for (var r = 0; r < n * 2; r++) el.lum.push(0.2126 * q2[r * 4] + 0.7152 * q2[r * 4 + 1] + 0.0722 * q2[r * 4 + 2] < 110);
       }
       if (el.classList.contains('on')) arrowTheme(el);
-      if (el.scroll && el.navEl && !PORT) el.navEl.style.background = 'linear-gradient(' + el.bg + ' 83.3%, transparent)'; } catch (e) {}
+      if (el.scroll && el.navEl && !PORT) el.navEl.style.background = NAV_LIGHT[el.key] ? 'linear-gradient(' + NAV_LIGHT[el.key] + ' 83.3%, transparent 83.3%)' : 'linear-gradient(' + el.bg + ' 83.3%, transparent)'; } catch (e) {}
   });
 }
 TABS.forEach(function (t, ti) {
@@ -236,14 +238,14 @@ TABS.forEach(function (t, ti) {
         d.style.setProperty('--c0', i(g.from == null ? g.y1 : g.from)); d.style.setProperty('--c1', i(g.top));
         d.style.setProperty('--t', g.ms + 'ms'); d.style.setProperty('--d', g.delay + 'ms'); c.cv.appendChild(d); });
       if (TOPS.indexOf(key) >= 0) { var tp = new Image(); tp.src = 'slides/' + key + '-top.png?' + V; tp.className = 'top'; tp.draggable = false; el.appendChild(tp); }
-      if (navOnTop) { var nv = new Image(); nv.src = 'slides/' + key + '-nav.png?' + V; nv.className = sc ? 'nav solid' : 'nav'; nv.draggable = false; el.appendChild(nv); el.navEl = nv; }
+      if (navOnTop) { var nv = new Image(); nv.src = 'slides/' + key + (NAV_LIGHT[key] ? '-nav-l' : '-nav') + '.png?' + V; nv.className = sc ? 'nav solid' : 'nav'; nv.draggable = false; el.appendChild(nv); el.navEl = nv; }
     } else {
       var P = PORTRAIT[key], first = null;
       el.style.background = 'linear-gradient(' + P.bg.join(',') + ')';
       P.wins.forEach(function (q) { var r = win(key, ch, q.slice(0, 4), q[4], q[5], q[6], q[7], el.videos, q[8] ? 'fade' : ''); el.appendChild(r.el); first = first || r.img; });
       if (navOnTop) {  // 투명 메뉴를 배경색 위에
-        var nb = document.createElement('div'); nb.className = 'win navwin'; nb.style.cssText = 'left:0;top:0;width:100%;height:' + pct(NAV_H * PK, PH) + ';background:' + P.nav;
-        var nv2 = new Image(); nv2.src = 'slides/' + key + '-nav.png?' + V; nv2.draggable = false; nb.appendChild(nv2); el.appendChild(nb);
+        var nb = document.createElement('div'); nb.className = 'win navwin'; nb.style.cssText = 'left:0;top:0;width:100%;height:' + pct(NAV_H * PK, PH) + ';background:' + (NAV_LIGHT[key] || P.nav);
+        var nv2 = new Image(); nv2.src = 'slides/' + key + (NAV_LIGHT[key] ? '-nav-l' : '-nav') + '.png?' + V; nv2.draggable = false; nb.appendChild(nv2); el.appendChild(nb);
       } else el.appendChild(win(key, ch, [0, 0, W, NAV_H], 0, 0, PK, false, [], 'navwin').el);
       sampleBg(first, el);
     }
