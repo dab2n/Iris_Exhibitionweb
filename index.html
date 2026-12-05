@@ -97,7 +97,7 @@
 <button id="fsbtn" title="F 키로도 전체화면">전체화면</button>
 <script>
 // 배포 버전: 이미지·영상 주소 뒤에 붙여 기기 캐시에 남은 옛 파일 대신 새 파일을 받게 함(페이지 주소는 그대로). 배포할 때 tools/stamp.sh 가 바꿈
-var V = 'v261203175646';
+var V = 'v261205112606';
 document.write('<script src="media/overlays.js?' + V + '"><\/script><script src="media/portrait.js?' + V + '"><\/script>');
 </script>
 <script>
@@ -143,7 +143,7 @@ var HIRES = { '05-10': [350, 402, 1220, 664] };
 var CARDS = { '04-03': [['c1', 306, 1160, 414, 109, '', 0], ['l1', 509, 1269, 7, 37, 'v', 450], ['c2', 305, 1306, 412, 223, '', 700],
   ['l2', 717, 1432, 72, 7, 'h', 1150], ['c3', 789, 1306, 412, 225, '', 1450], ['l3', 992, 1531, 7, 86, 'v', 1900], ['c4', 790, 1617, 411, 252, '', 2200]] };
 var LOOP = ['04-01'];  // (11-30) Design System 첫 장(Discussion Flow)은 계속 반복
-var IDLE_MS = 60000;  // 1분 동안 조작이 없으면 첫 장(Background)으로
+var IDLE_MS = 60000;  // 1분 동안 조작이 없으면: 온톨로지면 첫 장으로, 아니면 그 자리(새 버전 확인은 늘)
 // 영상이 메뉴 영역까지 덮는 장: 메뉴(slides/키-nav.png, 투명)를 영상 위에 한 번 더 올림
 var NAV_ON_TOP = ['04-01'];
 // 세로 화면(스탠바이미 2 세로): 1440x2560 기준. tools/portrait.py 가 만든 media/portrait.js 의 창 배치를 씀
@@ -411,7 +411,8 @@ function goNow(n) {
     else { setOff(el, 0); timers.push(setTimeout(function () { setOff(el, sc.end, sc.ms || SCROLL_MS); }, sc.delay)); }
   }
 }
-go(0);
+var cur0 = 0; try { cur0 = +sessionStorage.getItem('iris-cur') || 0; sessionStorage.removeItem('iris-cur'); } catch (e) {}  // 새 버전으로 다시 열렸으면 보던 장으로
+go(cur0 > 0 && cur0 < slides.length ? cur0 : 0);
 setTimeout(prefetchAll, 1500);
 // 화면 방향이 바뀌면(가로↔세로) 그 배치로 다시 그림
 window.addEventListener('resize', function () { if (!FORCE && (window.innerHeight > window.innerWidth) !== PORT) location.reload(); });
@@ -438,10 +439,11 @@ function closeOnto() {  // 앱은 처음 상태로(다음 관람자용) — 다�
   el.addEventListener('pointerdown', function (e) { e.stopPropagation(); lockFs(); poke(); });
   el.addEventListener('pointerup', function (e) { e.stopPropagation(); b[1](); });
 });
-function poke() { clearTimeout(idleT); idleT = setTimeout(function () { closeOnto(); if (cur !== 0) go(0); poke(); checkUpdate(); }, IDLE_MS); }
+// (12-05) 1분 무조작: 온톨로지(장 또는 앱)에 있을 때만 첫 장으로, 그 밖엔 마지막 장에 그대로 머묾
+function poke() { clearTimeout(idleT); idleT = setTimeout(function () { var o = onto.classList.contains('on') || slides[cur].key === ONTO_SLIDE; closeOnto(); if (o && cur !== 0) go(0); poke(); checkUpdate(); }, IDLE_MS); }
 function checkUpdate() {
   fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
-    var m = t.match(/var V = '([^']+)'/); if (m && m[1] !== V && cur === 0) location.reload();
+    var m = t.match(/var V = '([^']+)'/); if (m && m[1] !== V) { try { sessionStorage.setItem('iris-cur', cur); } catch (e) {} location.reload(); }  // 새 버전: 지금 장 그대로 다시 열기
   }).catch(function () {});
 }
 poke();
